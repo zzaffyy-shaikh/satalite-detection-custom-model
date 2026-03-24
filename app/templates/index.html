@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SatelliteEye | Advanced Land Cover Classification</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SatelliteEye</h1>
+            <p class="subtitle">AI-Powered Satellite Image Classification</p>
+        </header>
+
+        <main class="upload-card">
+            <div id="drop-zone" class="drop-zone">
+                <i class="fas fa-satellite"></i>
+                <p>Drag & drop your satellite imagery here</p>
+                <button class="btn-upload" onclick="document.getElementById('file-input').click()">Browse Files</button>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+
+            <div id="loader" class="loading-spinner"></div>
+
+            <div id="result-card" class="result-card">
+                <div class="result-header">
+                    <img id="preview-img" src="" alt="Preview" class="preview-img">
+                    <div class="result-info">
+                        <p class="text-muted">Classification Result</p>
+                        <h3 id="result-class">Forest</h3>
+                        <p id="result-confidence" class="text-muted">98.5% Confidence</p>
+                    </div>
+                </div>
+                <div class="confidence-bar-container">
+                    <div id="confidence-bar" class="confidence-bar"></div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 SatelliteEye. Powered by Deep Learning.</p>
+        </footer>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const loader = document.getElementById('loader');
+        const resultCard = document.getElementById('result-card');
+        const previewImg = document.getElementById('preview-img');
+        const resultClass = document.getElementById('result-class');
+        const resultConfidence = document.getElementById('result-confidence');
+        const confidenceBar = document.getElementById('confidence-bar');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-over'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-over'), false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files), false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                uploadFile(files[0]);
+            }
+        }
+
+        function uploadFile(file) {
+            // Show loader
+            loader.style.display = 'block';
+            resultCard.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loader.style.display = 'none';
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                } else {
+                    displayResult(data);
+                }
+            })
+            .catch(error => {
+                loader.style.display = 'none';
+                console.error('Error:', error);
+                alert('An error occurred during classification.');
+            });
+        }
+
+        function displayResult(data) {
+            resultCard.style.display = 'block';
+            previewImg.src = data.image_url;
+            resultClass.innerText = data.class;
+            resultConfidence.innerText = data.confidence + ' Confidence';
+            
+            // Trigger bar animation
+            setTimeout(() => {
+                confidenceBar.style.width = data.confidence;
+            }, 50);
+        }
+    </script>
+</body>
+</html>

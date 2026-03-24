@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Flask/Uploads
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Data (Large datasets)
+data/
+
+# Models (Optional: exclude large weights if using LFS or external host)
+best_satellite_model.pth
+
+# OS
+.DS_Store
+Thumbs.db
